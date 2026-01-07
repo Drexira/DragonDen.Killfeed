@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using DragonDen.Killfeed.Models;
 using DragonDen.Killfeed.Utilities;
 using UnityEngine;
@@ -10,6 +11,7 @@ public class KillfeedController : MonoBehaviour
 {
     static Texture2D _tex1x1;
     readonly List<KillEntry> kills = new();
+    static readonly Regex RichTextTagPattern = new(@"<[^>]+>", RegexOptions.Compiled);
 
     void OnEnable()
     {
@@ -19,6 +21,12 @@ public class KillfeedController : MonoBehaviour
     void OnDisable()
     {
         EventBus.OnKill -= OnKill;
+    }
+
+    static string StripRichTextTags(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+        return RichTextTagPattern.Replace(text, string.Empty);
     }
 
     void Update()
@@ -56,11 +64,11 @@ public class KillfeedController : MonoBehaviour
 
             var meters = Mathf.RoundToInt(e.DistanceMeters);
             var text = Settings.KillfeedTemplate.Value
-                .Replace("{attacker}", e.AttackerName)
-                .Replace("{victim}", e.VictimName)
-                .Replace("{bp}", e.BodyPart ?? "")
-                .Replace("{weapon}", e.WeaponLabel ?? "")
-                .Replace("{ammo}", e.AmmoName ?? "")
+                .Replace("{attacker}", StripRichTextTags(e.AttackerName))
+                .Replace("{victim}", StripRichTextTags(e.VictimName))
+                .Replace("{bp}", StripRichTextTags(e.BodyPart ?? ""))
+                .Replace("{weapon}", StripRichTextTags(e.WeaponLabel ?? ""))
+                .Replace("{ammo}", StripRichTextTags(e.AmmoName ?? ""))
                 .Replace("{dist}", meters.ToString());
 
             var faction = Settings.KillfeedShowFactionIcon.Value ? TextureBank.Faction(e.AttackerSide) : null;
